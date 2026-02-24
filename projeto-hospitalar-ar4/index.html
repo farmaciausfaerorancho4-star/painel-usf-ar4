@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - USF Aero Rancho IV</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .login-card { background: #1e293b; padding: 2.5rem; border-radius: 1rem; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); width: 100%; max-width: 400px; border-top: 4px solid #10b981; }
+        h1 { font-size: 1.5rem; margin-bottom: 1.5rem; color: #10b981; text-align: center; }
+        .input-group { margin-bottom: 1rem; text-align: left; }
+        label { display: block; margin-bottom: 0.5rem; font-size: 0.875rem; color: #94a3b8; }
+        input { width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #334155; background: #0f172a; color: white; outline: none; transition: border 0.2s; }
+        input:focus { border-color: #10b981; }
+        button { width: 100%; padding: 0.75rem; background: #10b981; color: white; border: none; border-radius: 0.5rem; font-weight: 600; cursor: pointer; transition: background 0.2s; margin-top: 1rem; }
+        button:hover { background: #059669; }
+        .error-msg { color: #ef4444; font-size: 0.875rem; margin-top: 1rem; display: none; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <h1>Sistema USF AR-IV</h1>
+        <div class="input-group">
+            <label>Usuário da Unidade</label>
+            <input type="text" id="usuario" autocomplete="off">
+        </div>
+        <div class="input-group">
+            <label>Senha de Acesso</label>
+            <input type="password" id="senha">
+        </div>
+        <button onclick="fazerLogin()">Entrar no Sistema</button>
+        <div id="erro" class="error-msg">Dados incorretos. Verifique e tente novamente.</div>
+    </div>
+
+    <script>
+        function fazerLogin() {
+            const u = document.getElementById('usuario').value;
+            const s = document.getElementById('senha').value;
+
+            if (u === 'aeroranchoiv' && s === 'usfaeroranchoiv') {
+                window.location.href = "tv.html";
+            } else {
+                const erro = document.getElementById('erro');
+                erro.style.display = 'block';
+                setTimeout(() => { erro.style.display = 'none'; }, 3000);
+            }
+        }
+        // Atalho tecla Enter
+        document.addEventListener('keypress', (e) => { if(e.key === 'Enter') fazerLogin(); });
+    </script>
+</body>
+</html>

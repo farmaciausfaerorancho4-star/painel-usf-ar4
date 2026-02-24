@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Chamador - USF Aero Rancho IV</title>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; display: flex; flex-direction: column; align-items: center; padding: 20px; padding-bottom: 80px; }
+        .box { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+        h2 { color: #003366; text-align: center; margin-bottom: 20px; }
+        .categoria-selector { background: #e9ecef; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; border: 1px solid #dee2e6; }
+        label { font-weight: bold; display: block; margin-top: 15px; font-size: 0.9rem; }
+        select, input { width: 100%; padding: 12px; margin-top: 5px; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; font-size: 1rem; }
+        
+        .btn-update { background: #28a745; color: white; border: none; padding: 12px; border-radius: 6px; width: 100%; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .btn-normal { background: #0056b3; color: white; border: none; padding: 20px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 48%; font-size: 0.9rem; }
+        .btn-preferencial { background: #ff8c00; color: white; border: none; padding: 20px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 48%; font-size: 0.9rem; }
+        .btn-odonto { background: #17a2b8; color: white; border: none; padding: 15px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; }
+        .btn-coleta { background: #6f42c1; color: white; border: none; padding: 15px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; margin-bottom: 15px; font-size: 1rem; }
+        
+        .info-acolhimento { background: #fff3cd; border: 1px solid #ffeeba; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 0.85rem; color: #856404; }
+        .info-acolhimento b { color: #d39e00; }
+
+        .flex-buttons { display: flex; justify-content: space-between; margin-top: 15px; }
+        .btn-chamar { width: 100%; padding: 15px; background: #28a745; color: white; border: none; border-radius: 6px; font-size: 1.1rem; font-weight: bold; margin-top: 20px; cursor: pointer; }
+        
+        .hist-box { width: 100%; max-width: 400px; margin-top: 20px; background: #fff; border-radius: 12px; padding: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .hist-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+        .btn-rechamada { background: #007bff; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; }
+        
+        .btn-reset { background: none; border: none; color: #999; font-size: 0.7rem; cursor: pointer; text-decoration: underline; margin-top: 15px; width: 100%; }
+        hr { border: 0; border-top: 1px solid #eee; margin: 20px 0; }
+        .grid-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="box">
+        <h2>USF AERO RANCHO IV</h2>
+
+        <div class="categoria-selector">
+            <label style="margin-top:0">Quem é você?</label>
+            <select id="categoria" onchange="configurarTela()">
+                <option value="">-- Selecione --</option>
+                <option value="acolhimento">ACOLHIMENTO (Entrega Senhas)</option>
+                <option value="recepcao">RECEPÇÃO (Chama Senhas)</option>
+                <option value="medico">MÉDICO</option>
+                <option value="enfermagem">ENFERMAGEM</option>
+                <option value="odonto">ODONTOLOGIA</option>
+            </select>
+        </div>
+
+        <div id="areaChamada" style="display:none">
+            
+            <div id="interfaceAcolhimento" style="display:none">
+                <p style="font-size: 0.8rem; color: #666; text-align: center;">Última senha entregue no papel:</p>
+                <div class="grid-inputs">
+                    <div><small>Normal:</small><input type="number" id="inputNormal"></div>
+                    <div><small>Preferencial:</small><input type="number" id="inputPref"></div>
+                    <div><small>Coleta:</small><input type="number" id="inputColeta"></div>
+                    <div><small>Odonto:</small><input type="number" id="inputOdonto"></div>
+                </div>
+                <button class="btn-update" onclick="atualizarEntregues()">ATUALIZAR RECEPÇÃO</button>
+                <hr>
+            </div>
+
+            <div id="interfaceRecepcao" style="display:none">
+                <div class="info-acolhimento">
+                    <strong>Status do Acolhimento:</strong><br>
+                    Normal: <b id="statusNormal">--</b> | Pref: <b id="statusPref">--</b><br>
+                    Coleta: <b id="statusColeta">--</b> | Odonto: <b id="statusOdonto">--</b>
+                </div>
+                <label>Chamar Próximo:</label>
+                <div class="flex-buttons">
+                    <button class="btn-normal" onclick="gerarSenha('NORMAL', 'SENHA')">SENHA</button>
+                    <button class="btn-preferencial" onclick="gerarSenha('PREFERENCIAL', 'SENHA PREF.')">PREF.</button>
+                </div>
+                <button class="btn-odonto" onclick="gerarSenha('ODONTO', 'SENHA ODONTO')">SENHA ODONTOLOGIA</button>
+                <hr>
+            </div>
+
+            <div id="selecaoSala">
+                <label>Selecione seu Local:</label>
+                <select id="minhaSala" onchange="configurarTela()"></select>
+            </div>
+
+            <div id="interfaceColeta" style="display:none; margin-top: 15px;">
+                <label>Chamar Senha Laboratório:</label>
+                <button class="btn-coleta" onclick="gerarSenha('COLETA', 'SENHA COLETA')">SENHA COLETA</button>
+            </div>
+
+            <div id="interfaceNome" style="display:none">
+                <label id="labelNome">Nome do Paciente:</label>
+                <input type="text" id="nomePaciente" placeholder="Digite o nome completo">
+                <button class="btn-chamar" onclick="enviarChamadaNome()">CHAMAR NA TV</button>
+            </div>
+
+            <button class="btn-reset" onclick="resetContadores()">Reiniciar Sistema (aeroranchoiv)</button>
+        </div>
+    </div>
+
+    <div id="boxHistorico" class="hist-box" style="display:none">
+        <b style="color: #666;">Últimos chamados (Rechamar):</b>
+        <div id="meuHistorico"></div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyB-LPsGPEGcjMRPcEReNDQdgFWE5iE7Bh0",
+            authDomain: "usf-aero-rancho-b6d85.firebaseapp.com",
+            projectId: "usf-aero-rancho-b6d85",
+            storageBucket: "usf-aero-rancho-b6d85.firebasestorage.app",
+            messagingSenderId: "921551996891",
+            appId: "1:921551996891:web:05422f4255f882fc8289fe",
+            databaseURL: "https://usf-aero-rancho-b6d85-default-rtdb.firebaseio.com"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        let meusChamados = [];
+
+        database.ref('acolhimento').on('value', (snapshot) => {
+            const d = snapshot.val() || {normal:0, pref:0, coleta:0, odonto:0};
+            if(document.getElementById('statusNormal')) {
+                document.getElementById('statusNormal').innerText = d.normal;
+                document.getElementById('statusPref').innerText = d.pref;
+                document.getElementById('statusColeta').innerText = d.coleta;
+                document.getElementById('statusOdonto').innerText = d.odonto;
+            }
+        });
+
+        function atualizarEntregues() {
+            database.ref('acolhimento').set({
+                normal: document.getElementById('inputNormal').value || 0,
+                pref: document.getElementById('inputPref').value || 0,
+                coleta: document.getElementById('inputColeta').value || 0,
+                odonto: document.getElementById('inputOdonto').value || 0
+            });
+            alert("Sincronizado!");
+        }
+
+        const config = {
+            acolhimento: { salas: ["Mesa Acolhimento"], tipo: 'acolhimento' },
+            recepcao: { salas: ["Recepção 01", "Recepção 02", "Recepção 03"], tipo: 'botoes' },
+            medico: { salas: ["Consultório 01", "Consultório 03", "Consultório 04"], tipo: 'nome' },
+            enfermagem: { salas: ["Triagem", "Consultório 02", "Sala de Vacina", "Sala de Coleta", "Sala de Curativo"], tipo: 'nome' },
+            odonto: { salas: ["Odontologia"], tipo: 'nome' }
+        };
+
+        function configurarTela() {
+            const cat = document.getElementById('categoria').value;
+            const area = document.getElementById('areaChamada');
+            const selSala = document.getElementById('minhaSala');
+            const salaAnterior = selSala.value;
+
+            if (!cat) { area.style.display = "none"; return; }
+
+            if (selSala.options.length === 0 || !config[cat].salas.includes(salaAnterior)) {
+                selSala.innerHTML = "";
+                config[cat].salas.forEach(s => {
+                    let o = document.createElement('option'); o.value = s; o.innerText = s; selSala.appendChild(o);
+                });
+            }
+
+            const salaAtualizada = selSala.value;
+
+            document.getElementById('interfaceAcolhimento').style.display = (cat === 'acolhimento') ? 'block' : 'none';
+            document.getElementById('interfaceRecepcao').style.display = (cat === 'recepcao') ? 'block' : 'none';
+            document.getElementById('interfaceNome').style.display = (config[cat].tipo === 'nome') ? 'block' : 'none';
+            document.getElementById('interfaceColeta').style.display = (salaAtualizada === "Sala de Coleta") ? 'block' : 'none';
+            document.getElementById('selecaoSala').style.display = (cat === 'acolhimento') ? 'none' : 'block';
+            
+            document.getElementById('boxHistorico').style.display = (cat === 'acolhimento') ? 'none' : 'block';
+            area.style.display = "block";
+        }
+
+        function gerarSenha(key, prefixo) {
+            database.ref('contador/' + key).transaction(v => (v || 0) + 1, (err, comm, snap) => {
+                if (comm) enviarParaFirebase(`${prefixo} ${String(snap.val()).padStart(2, '0')}`);
+            });
+        }
+
+        function enviarChamadaNome() {
+            const nome = document.getElementById('nomePaciente').value.trim();
+            if(nome) { enviarParaFirebase(nome); document.getElementById('nomePaciente').value = ""; }
+        }
+
+        function enviarParaFirebase(texto) {
+            const sala = document.getElementById('minhaSala').value;
+            database.ref('chamada').set({ msg: texto, local: sala, hora: Date.now() });
+            
+            if (meusChamados[0] !== texto) {
+                meusChamados.unshift(texto);
+                if(meusChamados.length > 5) meusChamados.pop();
+                renderHist();
+            }
+        }
+
+        function renderHist() {
+            const div = document.getElementById('meuHistorico');
+            div.innerHTML = "";
+            meusChamados.forEach(m => {
+                div.innerHTML += `<div class="hist-item"><span>${m}</span><button class="btn-rechamada" onclick="enviarParaFirebase('${m}')">Rechamar</button></div>`;
+            });
+        }
+
+        function resetContadores() {
+            if(prompt("Digite a senha:") === "aeroranchoiv") {
+                database.ref('contador').set({ NORMAL: 0, PREFERENCIAL: 0, COLETA: 0, ODONTO: 0 });
+                database.ref('acolhimento').set({ normal: 0, pref: 0, coleta: 0, odonto: 0 });
+                alert("Sistema Resetado!");
+            }
+        }
+    </script>
+
+    <nav id="menu-sistema" style="background: rgba(0, 0, 0, 0.8); padding: 15px; position: fixed; bottom: 0; left: 0; width: 100%; display: flex; gap: 30px; justify-content: center; align-items: center; z-index: 10000; border-top: 2px solid #28a745; backdrop-filter: blur(5px);">
+        <span style="color: #28a745; font-weight: bold; font-family: sans-serif; font-size: 14px;">UNIDADE AERO RANCHO IV</span>
+        <a href="tv.html" style="color: white; text-decoration: none; font-family: sans-serif; font-weight: bold; padding: 8px 15px; border-radius: 5px; background: #28a745;">📺 Voltar para TV</a>
+        <a href="chamado-com-senha-e-acolhimento.html" style="color: white; text-decoration: none; font-family: sans-serif; font-weight: bold; padding: 8px 15px; border-radius: 5px; background: #333;">🔔 Tela de Chamada</a>
+    </nav>
+</body>
+</html>
